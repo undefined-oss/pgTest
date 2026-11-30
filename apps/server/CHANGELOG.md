@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/undefined-oss/pgTest/compare/server-v0.2.0...server-v0.2.1) - 2026-11-30
+
+### Other
+
+- update Cargo.toml dependencies
+- *(deps)* Update dependencies to their latest versions. ([#29](https://github.com/undefined-oss/pgTest/pull/29))
+
 ## [0.2.0](https://github.com/undefined-oss/pgTest/compare/server-v0.1.0...server-v0.2.0) - 2026-10-22
 
 ### Added
