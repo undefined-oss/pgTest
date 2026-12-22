@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/undefined-oss/pgTest/compare/internals-v0.2.0...internals-v0.3.0) - 2026-12-22
+
+### Added
+
+- *(db)* Freeze the template database during bootstrap ([#36](https://github.com/undefined-oss/pgTest/pull/36))
+
+### Other
+
+- *(deps)* Update dependencies to their latest versions. ([#29](https://github.com/undefined-oss/pgTest/pull/29))
+- update Cargo.toml dependencies
+
 ## [0.2.0](https://github.com/undefined-oss/pgTest/compare/internals-v0.1.0...internals-v0.2.0) - 2026-10-22
 
 ### Added
