@@ -8,8 +8,9 @@ use pgtest_engine_backend::{BackendError, DatabaseCreator, PgEndpoint, Provision
 use crate::{
     cleanup_client::CleanupClient,
     config::PostgresConfig,
-    connection::{connect_pool, discover_stale},
+    connection::{connect_pool, discover_stale, execute_ddl},
     creation_client::CreationClient,
+    database_name::PostgresDatabaseName,
     errors::PostgresClientError,
     sql_profile,
 };
@@ -88,6 +89,34 @@ impl BootstrapClient {
             }
         }
     }
+
+    async fn freeze_template(&self, template: &str) -> Result<(), PostgresClientError> {
+        // Identifiers in DDL cannot use $1 parameters; interpolate the quoted
+        // name instead of passing it as a bind parameter.
+        let quoted = PostgresDatabaseName::quote_ident(template);
+        execute_ddl(
+            &self.client,
+            sql_profile::VACUUM_FREEZE_ANALYZE,
+            sql_profile::VACUUM_FREEZE_ANALYZE,
+        )
+        .await
+        .map_err(|_| PostgresClientError::UnableToInitDatabaseMaintenance)?;
+        execute_ddl(
+            &self.client,
+            &format!("ALTER DATABASE {quoted} IS_TEMPLATE true"),
+            sql_profile::ALTER_DATABASE_AS_TEMPLATE,
+        )
+        .await
+        .map_err(|_| PostgresClientError::UnableToSetDatabaseAsTemplate(template.to_owned()))?;
+        execute_ddl(
+            &self.client,
+            &format!("ALTER DATABASE {quoted} ALLOW_CONNECTIONS false"),
+            sql_profile::ALTER_DATABASE_CLOSE_FUTURE_CONNECTIONS,
+        )
+        .await
+        .map_err(|_| PostgresClientError::UnableToRestrictNewConnections(template.to_owned()))?;
+        Ok(())
+    }
 }
 
 /// Closes its only connection before returning metadata to worker constructors.
@@ -97,6 +126,7 @@ pub async fn bootstrap(config: &PostgresConfig) -> Result<PostgresMetadata, Boot
     let template = config.pgtest_pg_database.to_string();
     let version = connection.validate(&template).await?;
     connection.clean_stale(&template).await;
+    connection.freeze_template(&template).await?;
     drop(connection);
     let endpoint = if config.pgtest_pg_host.starts_with('/') {
         PgEndpoint::Unix {
