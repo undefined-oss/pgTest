@@ -5,6 +5,13 @@
 //! needed in the applications.
 
 pub(crate) const LIST_DATABASES: &str = "SELECT datname FROM pg_database WHERE datname LIKE $1";
+// DDL identifiers cannot be bind parameters: interpolate quoted names at the
+// call site and keep these constants as hotpath labels only.
+pub(crate) const VACUUM_FREEZE_ANALYZE: &str = "VACUUM FREEZE ANALYZE";
+pub(crate) const ALTER_DATABASE_AS_TEMPLATE: &str =
+    "ALTER DATABASE \"<template>\" IS_TEMPLATE true";
+pub(crate) const ALTER_DATABASE_CLOSE_FUTURE_CONNECTIONS: &str =
+    "ALTER DATABASE \"<template>\" ALLOW_CONNECTIONS false";
 pub(crate) const SERVER_VERSION: &str = "SELECT current_setting('server_version_num')::int8";
 pub(crate) const CREATE_DATABASE: &str = "CREATE DATABASE \"<database>\" TEMPLATE \"<template>\"";
 pub(crate) const CREATE_DATABASE_FILE_COPY: &str =

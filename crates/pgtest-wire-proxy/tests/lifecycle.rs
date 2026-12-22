@@ -48,9 +48,19 @@ async fn initial_creation_failure_returns_error_without_panicking() {
     let mut config = pg_container_config().await;
     let (setup, driver) = admin(&config).await;
     let role = format!("{}_nocreate", config.pgtest_pg_database);
+    let template = config.pgtest_pg_database.to_string();
     setup
         .execute_typed(
             &format!("CREATE ROLE {} LOGIN NOCREATEDB PASSWORD 'postgres'", quote(&role)),
+            &[],
+        )
+        .await
+        .unwrap();
+    // Bootstrap freezes the template, which requires its owner; hand the
+    // restricted role ownership so startup reaches the creation failure.
+    setup
+        .execute_typed(
+            &format!("ALTER DATABASE {} OWNER TO {}", quote(&template), quote(&role)),
             &[],
         )
         .await
@@ -64,6 +74,10 @@ async fn initial_creation_failure_returns_error_without_panicking() {
         ))
     ));
     wait_role_disconnected(&setup, &role).await;
+    setup
+        .execute_typed(&format!("ALTER DATABASE {} OWNER TO postgres", quote(&template)), &[])
+        .await
+        .unwrap();
     setup.execute_typed(&format!("DROP ROLE {}", quote(&role)), &[]).await.unwrap();
     drop(setup);
     driver.await.unwrap().unwrap();
@@ -118,9 +132,19 @@ async fn worker_initialization_failure_releases_worker_connections() {
     let mut config = pg_container_config().await;
     let (setup, driver) = admin(&config).await;
     let role = format!("{}_limited", config.pgtest_pg_database);
+    let template = config.pgtest_pg_database.to_string();
     setup
         .execute_typed(
             &format!("CREATE ROLE {} LOGIN CONNECTION LIMIT 1 PASSWORD 'postgres'", quote(&role)),
+            &[],
+        )
+        .await
+        .unwrap();
+    // Bootstrap freezes the template, which requires its owner; hand the
+    // connection-limited role ownership so preparation can complete.
+    setup
+        .execute_typed(
+            &format!("ALTER DATABASE {} OWNER TO {}", quote(&template), quote(&role)),
             &[],
         )
         .await
@@ -154,6 +178,10 @@ async fn worker_initialization_failure_releases_worker_connections() {
     })
     .await
     .unwrap();
+    setup
+        .execute_typed(&format!("ALTER DATABASE {} OWNER TO postgres", quote(&template)), &[])
+        .await
+        .unwrap();
     setup.execute_typed(&format!("DROP ROLE {}", quote(&role)), &[]).await.unwrap();
     drop(setup);
     driver.await.unwrap().unwrap();
