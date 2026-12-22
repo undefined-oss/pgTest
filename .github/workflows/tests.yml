@@ -99,6 +99,9 @@ jobs:
       - name: Set up kache build cache
         uses: kunobi-ninja/kache-action@v1
         with:
+          # Pin the kache binary: the GitHub cache key embeds its version, so
+          # "latest" resets the whole store on every upstream release.
+          version: v2.5.1
           save-cache: true
           pr-comment: false
 

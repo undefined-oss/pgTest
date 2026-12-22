@@ -102,12 +102,23 @@ jobs:
           rustup show active-toolchain
           rustup target add "$TARGET"
       # kache caches rustc artifacts via RUSTC_WRAPPER and persists the store
-      # through GitHub Actions cache, keyed per musl target. PR comments are
-      # disabled: this workflow only runs via workflow_call with read-only tokens.
+      # through GitHub Actions cache, keyed per musl target. GitHub cache keys
+      # are write-once per repository, and caches saved from a PR merge scope
+      # are invisible to main-scope runs: per-PR and merge builds must not
+      # reserve the keys, or the rolling nightly on main can never save or
+      # restore them (its post-step fails with "unable to reserve cache ...
+      # another job may be creating this cache"). Only main-scoped rolling
+      # runs (a /bench comment or a dispatch on main) own the keys; PR-scope
+      # builds restore from main's store without saving. PR comments are
+      # disabled: this workflow only runs via workflow_call with read-only
+      # tokens.
       - name: Set up kache build cache
         uses: kunobi-ninja/kache-action@v1
         with:
-          save-cache: true
+          # Pin the kache binary: the GitHub cache key embeds its version, so
+          # "latest" resets the whole store on every upstream release.
+          version: v2.5.1
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
           cache-key-prefix: docker-release-${{ matrix.target }}
           pr-comment: false
       - name: Compile and stage static server
