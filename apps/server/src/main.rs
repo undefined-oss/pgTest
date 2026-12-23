@@ -1,6 +1,9 @@
 #[cfg(not(feature = "hotpath-alloc"))]
+use tikv_jemallocator::Jemalloc;
+
+#[cfg(not(feature = "hotpath-alloc"))]
 #[global_allocator]
-static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static GLOBAL: Jemalloc = Jemalloc;
 
 use std::{
     net::{IpAddr, SocketAddr, TcpListener},
@@ -36,7 +39,7 @@ impl ServerConfig {
     }
 }
 
-#[hotpath::main(allocator = mimalloc::MiMalloc)]
+#[hotpath::main(allocator = tikv_jemallocator::Jemalloc)]
 fn main() -> Result<()> {
     let log_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     let subscriber = tracing_subscriber::registry()

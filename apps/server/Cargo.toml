@@ -11,7 +11,7 @@ workspace = true
 
 
 [dependencies]
-mimalloc = "0.1.52"
+tikv-jemallocator = "0.8.0"
 hotpath = { workspace = true }
 anyhow = { workspace = true }
 envconfig = { workspace = true }
